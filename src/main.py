@@ -1,5 +1,11 @@
 """Точка входа в приложение."""
 
+import sys
+from pathlib import Path
+
+# Добавляем корень проекта в путь
+sys.path.append(str(Path(__file__).parent.parent))
+
 from typing import List, Optional
 
 from src.api import AeroplanesAPI
@@ -21,11 +27,9 @@ def user_interaction() -> None:
     print("Добро пожаловать в систему отслеживания самолетов!")
     print("=" * 60)
 
-    # Создание экземпляров классов
     api = AeroplanesAPI()
     saver = JSONSaver()
 
-    # Ввод названия страны
     country = input("\nВведите название страны для запроса: ").strip()
     if not country:
         print("Название страны не может быть пустым.")
@@ -34,19 +38,16 @@ def user_interaction() -> None:
     print(f"\nЗапрос информации о самолетах в {country}...")
 
     try:
-        # Получение данных от API
         aeroplanes_data = api.get_aeroplanes(country)
 
         if not aeroplanes_data:
             print("Самолеты не найдены в указанном регионе.")
             return
 
-        # Преобразование в объекты
         aeroplanes = Aeroplane.cast_to_object_list(aeroplanes_data)
 
         print(f"Найдено {len(aeroplanes)} самолетов.")
 
-        # Сохранение в файл
         for aero in aeroplanes:
             saver.add_data(aero.to_dict())
         print(f"Данные сохранены в файл {saver.filename}.")
@@ -55,7 +56,6 @@ def user_interaction() -> None:
         print(f"Ошибка при получении данных: {e}")
         return
 
-    # Топ N самолетов по высоте
     while True:
         try:
             top_n_input = input("\nВведите количество самолетов для топ N (или 'выход'): ").strip()
@@ -71,14 +71,12 @@ def user_interaction() -> None:
         except ValueError:
             print("Введите целое число.")
 
-    # Получение топ N
     sorted_aeroplanes = sort_aeroplanes(aeroplanes)
     top_aeroplanes = get_top_aeroplanes(sorted_aeroplanes, top_n)
 
     print(f"\nТоп {top_n} самолетов по высоте:")
     print_aeroplanes(top_aeroplanes)
 
-    # Фильтрация по стране регистрации
     filter_input = input("Введите названия стран для фильтрации через пробел (или Enter для пропуска): ").strip()
     if filter_input:
         filter_countries = filter_input.split()
@@ -86,7 +84,6 @@ def user_interaction() -> None:
         print(f"\nОтфильтровано по странам {filter_countries}:")
         print_aeroplanes(filtered)
 
-    # Фильтрация по высоте
     altitude_input = input("Введите диапазон высот (например, 10000-20000) или Enter для пропуска: ").strip()
     if altitude_input:
         altitude_range = parse_altitude_range(altitude_input)

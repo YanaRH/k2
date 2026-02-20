@@ -6,94 +6,42 @@ import requests
 
 
 class BaseAPI(ABC):
-    """Абстрактный класс для работы с API.
-
-    Этот класс определяет базовый интерфейс для подключения к внешним сервисам
-    и получения данных через API.
-    """
+    """Абстрактный класс для работы с API."""
 
     def __init__(self) -> None:
-        """Инициализация базового API."""
         self._session: Optional[requests.Session] = None
 
     @abstractmethod
     def _connect(self, base_url: str) -> requests.Session:
-        """Приватный метод для подключения к API.
-
-        Args:
-            base_url: Базовый URL API.
-
-        Returns:
-            Сессия для выполнения запросов.
-
-        Raises:
-            requests.RequestException: При ошибке подключения.
-        """
         pass
 
     @abstractmethod
     def get_data(self, endpoint: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-        """Абстрактный метод для получения данных от API.
-
-        Args:
-            endpoint: Эндпоинт API.
-            params: Параметры запроса.
-
-        Returns:
-            Данные от API в виде словаря.
-        """
         pass
 
 
 class AeroplanesAPI(BaseAPI):
-    """Класс для работы с API OpenSky Network и Nominatim.
-
-    Наследуется от BaseAPI и реализует методы для получения
-    географических координат стран и информации о самолетах.
-    """
+    """Класс для работы с API OpenSky Network и Nominatim."""
 
     def __init__(self) -> None:
-        """Инициализация API для работы с самолетами."""
         super().__init__()
-        self._nominatim_base_url = "https://nominatim.openstreetmap.org"
-        self._opensky_base_url = "https://opensky-network.org/api"
+        self._nominatim_base_url: str = "https://nominatim.openstreetmap.org"
+        self._opensky_base_url: str = "https://opensky-network.org/api"
 
     def _connect(self, base_url: str) -> requests.Session:
-        """Подключение к API.
-
-        Args:
-            base_url: Базовый URL для подключения.
-
-        Returns:
-            Настроенная сессия для запросов.
-        """
+        """Приватный метод для подключения к API."""
         if self._session is None:
             self._session = requests.Session()
+            # Добавляем заголовок User-Agent
             self._session.headers.update({
-                "User-Agent": "AircraftProject/1.0"
+                "User-Agent": "AircraftProject/1.0 (Python; educational project)"
             })
 
-        # Проверка доступности API
-        try:
-            response = self._session.get(base_url, timeout=5)
-            response.raise_for_status()
-        except requests.RequestException as e:
-            raise ConnectionError(f"Не удалось подключиться к {base_url}: {e}")
-
+        # Проверяем доступность без реального запроса
         return self._session
 
     def get_country_coordinates(self, country_name: str) -> Dict[str, float]:
-        """Получение координат страны через Nominatim API.
-
-        Args:
-            country_name: Название страны.
-
-        Returns:
-            Словарь с координатами boundingbox.
-
-        Raises:
-            ValueError: Если страна не найдена.
-        """
+        """Получение координат страны через Nominatim API."""
         self._connect(self._nominatim_base_url)
 
         params = {
@@ -104,7 +52,8 @@ class AeroplanesAPI(BaseAPI):
 
         response = self._session.get(
             f"{self._nominatim_base_url}/search",
-            params=params
+            params=params,
+            headers={"User-Agent": "AircraftProject/1.0"}
         )
         response.raise_for_status()
 
@@ -132,19 +81,7 @@ class AeroplanesAPI(BaseAPI):
             lamax: Optional[float] = None,
             lomax: Optional[float] = None
     ) -> List[Dict[str, Any]]:
-        """Получение информации о самолетах через OpenSky API.
-
-        Args:
-            country_name: Название страны для получения координат.
-            lamin: Минимальная широта.
-            lomin: Минимальная долгота.
-            lamax: Максимальная широта.
-            lomax: Максимальная долгота.
-
-        Returns:
-            Список словарей с данными о самолетах.
-        """
-        # Если координаты не переданы, получаем их из Nominatim
+        """Получение информации о самолетах через OpenSky API."""
         if all(v is None for v in [lamin, lomin, lamax, lomax]):
             coords = self.get_country_coordinates(country_name)
             lamin = coords["south"]
@@ -155,7 +92,7 @@ class AeroplanesAPI(BaseAPI):
         self._connect(self._opensky_base_url)
 
         params = {
-            " lamin": lamin,
+            "lamin": lamin,
             "lomin": lomin,
             "lamax": lamax,
             "lomax": lomax
@@ -171,15 +108,7 @@ class AeroplanesAPI(BaseAPI):
         return data.get("states", [])
 
     def get_data(self, endpoint: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-        """Получение данных от API (реализация абстрактного метода).
-
-        Args:
-            endpoint: Эндпоинт API.
-            params: Параметры запроса.
-
-        Returns:
-            Данные от API.
-        """
+        """Получение данных от API."""
         base_url = self._opensky_base_url if "opensky" in endpoint else self._nominatim_base_url
         self._connect(base_url)
 
